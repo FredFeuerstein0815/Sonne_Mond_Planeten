@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sonne, Mond & Planeten animiert</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  #sky {
+    position: absolute; inset: 0;
+    cursor: grab; touch-action: none;
+  }
+  #sky.dragging { cursor: grabbing; }
+
+  #ui{
+    position:absolute; left:0; right:0; bottom:0;
+    display:flex; flex-wrap:wrap; gap:10px;
+    align-items:center; justify-content:center;
+    padding:12px 16px;
+    max-height:45vh;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    background:linear-gradient(to top, rgba(10,15,30,.92), rgba(10,15,30,.75) 70%, transparent);
+    color:#dfe8ff; user-select:none;
+    scrollbar-width:thin;
+  }
+
+  .btn {
+    background: rgba(60,90,160,.35);
+    color: #dfe8ff;
+    border: 1px solid rgba(120,160,255,.4);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: .15s;
+  }
+  .btn:hover { background: rgba(80,120,200,.5); }
+  .btn.active { background: rgba(80,140,220,.6); }
+
+  select, input {
+    background: rgba(20,30,60,.8);
+    color: #dfe8ff;
+    border: 1px solid rgba(120,160,255,.35);
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    width: 80px;
+    color-scheme: dark;
+  }
+  input[type="date"] { width: 155px; -webkit-appearance: none; appearance: textfield; color-scheme: dark;}
+  input[type="date"]::-webkit-calendar-picker-indicator { display: none !important; }
+  input[type="time"] { width: 66px; -webkit-appearance: none; appearance: none; padding-right: 2px; color-scheme: dark;}
+  input[type="time"]::-webkit-calendar-picker-indicator { display: none; }
+
+  #speed          { width: 120px; }
+  #clock          { font-size: 16px; font-variant-numeric: tabular-nums; min-width: 190px; text-align: center; }
+  .lbl            { font-size: 12px; opacity: .75; }
+
+  #hint {
+    position: absolute; top: 25px; left: 14px;
+    color: rgba(220,235,255,.55);
+    font-size: 12px; text-align: left;
+    pointer-events: none; line-height: 1.6;
+    transition: opacity .6s;
+  }
+  #hint .hint-mobile { display: none; }
+
+  #info {
+    position: absolute; top: 44px; left: 14px;
+    color: rgba(220,235,255,.85);
+    font-size: 13px;
+    pointer-events: none; max-width: 60vw;
+    text-align: left;
+  }
+  #planetList {
+    position: absolute; top: 10px; left: 14px;
+    color: rgba(220,235,255,.6);
+    font-size: 11px;
+    pointer-events: none; text-align: left; line-height: 1.5;
+    max-width: calc(100vw - 28px);
+  }
+
+  #zoomLevel {
+    position: absolute; bottom: 90px; right: 14px;
+    color: rgba(220,235,255,.6);
+    font-size: 12px;
+    pointer-events: none;
+    transition: opacity .4s;
+  }
+
+  @media (pointer: coarse) {
+    #hint {
+      font-size: 11px;
+      top: 25px; right: 10px;
+      max-width: calc(55vw - 20px);
+    }
+    #hint .hint-desktop { display: none; }
+    #hint .hint-mobile  { display: block; }
+
+    .btn  { padding: 7px 10px; font-size: 13px; }
+    .lbl  { font-size: 11px; }
+    select, input { font-size: 13px; padding: 6px 8px; }
+    #speed { width: 105px; }
+    #info       { font-size: 12px; top: 38px; max-width: 55vw; }
+    #planetList { font-size: 10px; left: 10px; max-width: 200px; }
+    #zoomLevel  { bottom: 80px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<div id="hint">
+  <span class="hint-desktop">Ziehen = Blickwinkel drehen · Mausrad = Zoom (am Cursor) · P = Pause</span>
+  <span class="hint-mobile">Ziehen = Drehen · Zwei Finger = Zoom</span>
+</div>
+
+<div id="info"></div>
+<div id="planetList"></div>
+<div id="zoomLevel"></div>
+
+<div id="ui">
+  <button class="btn" id="playBtn">⏸ Pause</button>
+  <button class="btn" id="nowBtn">⏱ Jetzt</button>
+
+  <span class="lbl"></span><select id="speed">
+    <option value="1" selected>Echtzeit</option>
+    <option value="60">10 Min./Sek.</option>
+    <option value="3600">1 Std./Sek.</option>
+    <option value="86400">1 Tag/Sek.</option>
+  </select>
+
+  <span class="lbl">Datum</span><input id="date" type="date">
+  <span class="lbl">Uhrzeit</span><input id="time" type="time" step="60">
+  <span class="lbl">Breite</span><input id="lat" type="number" step="0.1" value="48.00" min="-90" max="90">
+  <span class="lbl">Länge</span><input id="lon" type="number" step="0.1" value="7.80" min="-180" max="180">
+
+  <button class="btn" id="geoBtn">📍 Ort</button>
+  <button class="btn" id="imgBtn">🖼 eigenes Bild</button>
+  <button class="btn" id="imgOff" style="display:none">Bild löschen</button>
+  <input type="file" id="imgFile" accept="image/*" hidden>
+
+  <button class="btn" id="homeBtn">🏠 Startseite</button>
+
+  <span class="lbl">🔧 Az</span>
+  <button class="btn" id="calAz-" style="padding:4px 10px">−1°</button>
+  <button class="btn" id="calAz+0" style="padding:4px 10px">−0.5</button>
+  <span id="calAzVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
+  <button class="btn" id="calAz+0.5" style="padding:4px 10px">+0.5</button>
+  <button class="btn" id="calAz+" style="padding:4px 10px">+1°</button>
+
+  <span class="lbl">Hö</span>
+  <button class="btn" id="calAlt-" style="padding:4px 10px">−1°</button>
+  <button class="btn" id="calAlt+0" style="padding:4px 10px">−0.5</button>
+  <span id="calAltVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
+  <button class="btn" id="calAlt+0.5" style="padding:4px 10px">+0.5</button>
+  <button class="btn" id="calAlt+" style="padding:4px 10px">+1°</button>
+  <button class="btn" id="calReset" style="padding:4px 8px;font-size:12px">Zurücksetzen</button>
+</div>
+
+<script>
+"use strict";
+
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+addEventListener('resize', resize); resize();
+
+const HOME_URL = 'index.html';
+document.getElementById('homeBtn').onclick = () => { window.location.href = HOME_URL; };
+
+setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 6000);
+
+let simTime = new Date();
+let playing = true;
+let speed = 1;
+let viewAz = 180;
+let zoom = 1.0;
+const ZOOM_MIN = 0.25, ZOOM_MAX = 10;
+let lat = 48.00, lon = 7.80;
+let landscape = null;
+let landscapeFM = null;
+const fmDays = 3;
+let calibAz  = +(localStorage.getItem('calibAz')  ?? 0);
+let calibAlt = +(localStorage.getItem('calibAlt') ?? 0);
+
+function updateCalibUI(){
+  document.getElementById('calAzVal').textContent  = calibAz  + '°';
+  document.getElementById('calAltVal').textContent = calibAlt + '°';
+  localStorage.setItem('calibAz',  calibAz);
+  localStorage.setItem('calibAlt', calibAlt);
+}
+function adjAz(d){  calibAz  = +(calibAz  + d).toFixed(1); updateCalibUI(); }
+function adjAlt(d){ calibAlt = +(calibAlt + d).toFixed(1); updateCalibUI(); }
+
+document.getElementById('calAz-').onclick     = () => adjAz(-1);
+document.getElementById('calAz+0').onclick    = () => adjAz(-0.5);
+document.getElementById('calAz+0.5').onclick  = () => adjAz(0.5);
+document.getElementById('calAz+').onclick     = () => adjAz(1);
+document.getElementById('calAlt-').onclick    = () => adjAlt(-1);
+document.getElementById('calAlt+0').onclick   = () => adjAlt(-0.5);
+document.getElementById('calAlt+0.5').onclick = () => adjAlt(0.5);
+document.getElementById('calAlt+').onclick    = () => adjAlt(1);
+document.getElementById('calReset').onclick = () => {
+  calibAz = 0; calibAlt = 0; updateCalibUI();
+};
+updateCalibUI();
+
+const RAD = Math.PI/180, DEG = 180/Math.PI;
+const norm = a => ((a % 360) + 360) % 360;
+const LUNAR_MONTH = 29.530589;
+
+function julian(date){ return date.getTime()/86400000 + 2440587.5; }
+
+function sunEcl(jd){
+  const d = jd - 2451545;
+  const g = norm(357.529 + 0.98560028*d) * RAD;
+  const q = norm(280.459 + 0.98564736*d);
+  return norm(q + (1.915*Math.sin(g) + 0.020*Math.sin(2*g)));
+}
+
+function moonEcl(jd){
+  const d = jd - 2451545;
+  const L = norm(218.316 + 13.176396*d);
+  const M = norm(134.963 + 13.064993*d) * RAD;
+  const g = norm(357.529 + 0.98560028*d) * RAD;
+  return norm(L + 6.289*Math.sin(M)
+              - 1.274*Math.sin(2*L*RAD - M)
+              + 0.658*Math.sin(2*L*RAD)
+              - 0.186*Math.sin(g));
+}
+
+function moonPhase(jd){ return norm(moonEcl(jd) - sunEcl(jd)) / 360; }
+
+function sunPos(jd){
+  const d = jd - 2451545;
+  const g = norm(357.529 + 0.98560028*d) * RAD;
+  const q = norm(280.459 + 0.98564736*d) * RAD;
+  const L = q + (1.915*Math.sin(g) + 0.020*Math.sin(2*g)) * RAD;
+  const e = 23.439 * RAD;
+  const dec = Math.asin(Math.sin(e)*Math.sin(L)) * DEG;
+  const ra  = norm(Math.atan2(Math.cos(e)*Math.sin(L), Math.cos(L)) * DEG);
+  return { ra, dec };
+}
+
+function moonPos(jd){
+  const d = jd - 2451545;
+  const L = norm(218.316 + 13.176396*d) * RAD;
+  const M = norm(134.963 + 13.064993*d) * RAD;
+  const F = norm(93.272  + 13.229350*d) * RAD;
+  const g = norm(357.529 + 0.98560028*d) * RAD;
+  const lambda = L + (6.289*Math.sin(M) - 1.274*Math.sin(2*L - M)
+                    + 0.658*Math.sin(2*L) - 0.186*Math.sin(g)) * RAD;
+  const beta   = (5.128*Math.sin(F) + 0.281*Math.sin(F + M) + 0.278*Math.sin(F - M)) * RAD;
+  const dec = Math.asin(Math.sin(beta)*Math.cos(23.439*RAD)
+                        + Math.cos(beta)*Math.sin(23.439*RAD)*Math.sin(lambda)) * DEG;
+  const ra  = norm(Math.atan2(Math.cos(beta)*Math.sin(lambda),
+                              Math.cos(beta)*Math.cos(lambda)*Math.cos(23.439*RAD)
+                              - Math.sin(beta)*Math.sin(23.439*RAD)) * DEG);
+  return { ra, dec };
+}
+
+function equToHor(raDeg, decDeg, jd, lat, lon){
+  const d = jd - 2451545;
+  const lst = norm(280.460 + 360.98564737*d + lon);
+  const ha = (lst - raDeg) * RAD;
+  const phi = lat*RAD, dec = decDeg*RAD;
+  const alt = Math.asin(Math.sin(phi)*Math.sin(dec) + Math.cos(phi)*Math.cos(dec)*Math.cos(ha));
+  const az = Math.atan2(Math.sin(ha), Math.cos(ha)*Math.sin(phi) - Math.tan(dec)*Math.cos(phi));
+  return { alt: alt*DEG, az: norm(az*DEG + 180) };
+}
+
+const PLANETS = [
+  { name:'Merkur', color:'#b0a090', glow:'rgba(180,160,140,', r:3,
+    a:[0.38709927,0.00000037], e:[0.20563593,-0.00001961],
+    I:[7.00497902,-0.00594749], L:[252.25032350,149472.67411175],
+    w:[77.45779628,53.09332560], O:[48.33076593,-0.12534081] },
+  { name:'Venus', color:'#f5e6a0', glow:'rgba(245,230,160,', r:5,
+    a:[0.72333566,0.00000390], e:[0.00677672,0.00004107],
+    I:[3.39467605,-0.00078890], L:[181.97909950,58517.81538729],
+    w:[131.60246718,1.77669122], O:[76.67984255,-0.27769418] },
+  { name:'Mars', color:'#e07040', glow:'rgba(224,112,64,', r:4,
+    a:[1.52371034,-0.00005625], e:[0.09339410,-0.00013944],
+    I:[1.84969142,-0.00813131], L:[355.45332580,19140.30268499],
+    w:[336.04084285,42.84827819], O:[49.55953891,-0.29257343] },
+  { name:'Jupiter', color:'#e8c888', glow:'rgba(232,200,136,', r:8,
+    a:[5.20288700,-0.00011607], e:[0.04838624,-0.00013256],
+    I:[1.30530715,-0.00183714], L:[34.40438300,3034.74612775],
+    w:[14.72847983,47.91514435], O:[100.47390909,0.20469106] },
+  { name:'Saturn', color:'#e8d8a0', glow:'rgba(232,216,160,', r:7, rings:true,
+    a:[9.53667594,0.00002949], e:[0.05386177,-0.00048362],
+    I:[2.48599187,0.00193609], L:[49.94432300,1222.49362201],
+    w:[92.43191810,5.90532600], O:[113.66242448,-0.41892247] }
+];
+
+function keplerSolve(M, e){
+  let E = M;
+  for (let i = 0; i < 8; i++) E -= (E - e*Math.sin(E) - M) / (1 - e*Math.cos(E));
+  return E;
+}
+
+function heliocentricEcl(jd, p){
+  const T = (jd - 2451545) / 36525;
+  const a = p.a[0] + p.a[1]*T, e = p.e[0] + p.e[1]*T;
+  const I = (p.I[0]+p.I[1]*T)*RAD, L = p.L[0]+p.L[1]*T;
+  const O = (p.O[0]+p.O[1]*T)*RAD, varpi = p.w[0]+p.w[1]*T;
+  const M = norm(L - varpi)*RAD, E = keplerSolve(M, e);
+  const nu = 2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2), Math.sqrt(1-e)*Math.cos(E/2));
+  const r = a*(1-e*Math.cos(E));
+  const omega = (p.w[0]+p.w[1]*T)*RAD - O, u = omega + nu;
+  return {
+    x: r*(Math.cos(O)*Math.cos(u) - Math.sin(O)*Math.sin(u)*Math.cos(I)),
+    y: r*(Math.sin(O)*Math.cos(u) + Math.cos(O)*Math.sin(u)*Math.cos(I)),
+    z: r*Math.sin(u)*Math.sin(I)
+  };
+}
+
+function earthHeliocentric(jd){
+  const d = jd - 2451545;
+  const g = norm(357.529+0.98560028*d)*RAD;
+  const q = norm(280.459+0.98564736*d)*RAD;
+  const L = q + (1.915*Math.sin(g)+0.020*Math.sin(2*g))*RAD;
+  const r = 1.00000011 - 0.01671123*Math.cos(g) - 0.00017323*Math.cos(2*g);
+  return { x: r*Math.cos(L), y: r*Math.sin(L), z: 0 };
+}
+
+function planetRaDec(jd, planet){
+  const hp = heliocentricEcl(jd, planet), he = earthHeliocentric(jd);
+  const gx = hp.x-he.x, gy = hp.y-he.y, gz = hp.z-he.z;
+  const eclLat = Math.asin(gz/Math.sqrt(gx*gx+gy*gy+gz*gz))*DEG;
+  const eclLon = norm(Math.atan2(gy,gx)*DEG);
+  const eps = 23.439*RAD, lam = eclLon*RAD, bet = eclLat*RAD;
+  return {
+    ra: norm(Math.atan2(Math.cos(eps)*Math.sin(lam), Math.cos(lam))*DEG),
+    dec: Math.asin(Math.sin(eps)*Math.sin(lam)+Math.cos(eps)*Math.cos(lam)*Math.sin(bet))*DEG
+  };
+}
+
+let stars = [];
+(function(){
+  let seed = 42;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 700; i++)
+    stars.push({ az: rnd()*360, alt: rnd()*90, r: rnd()*1.3+0.3, b: 0.4+rnd()*0.6 });
+})();
+
+function project(az, alt){
+  let da = az - viewAz;
+  da = ((da + 540) % 360) - 180;
+  const fov = 180 / zoom;
+  if (Math.abs(da) > fov/2 + 5) return null;
+  const x = W/2 + da * (W / fov);
+  const horizonY = H * 0.72;
+  const y = horizonY * (1 - alt / 90);
+  return { x, y };
+}
+
+function skyColors(sunAlt){
+  if (sunAlt > 10)  return ['#4a90d9','#79b6e8'];
+  if (sunAlt > 0)   return ['#3b5fa0','#e8a06a'];
+  if (sunAlt > -8)  return ['#16224a','#e07850'];
+  if (sunAlt > -18) return ['#0a1230','#4a3560'];
+  return ['#04060f','#0a1024'];
+}
+
+function drawSun(x, y, r, dim){
+  const glow = ctx.createRadialGradient(x,y,0,x,y,r*6);
+  glow.addColorStop(0, `rgba(255,240,180,${0.9*dim})`);
+  glow.addColorStop(0.25, `rgba(255,200,80,${0.35*dim})`);
+  glow.addColorStop(1, 'rgba(255,180,50,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x,y,r*6,0,7); ctx.fill();
+  ctx.fillStyle = `rgba(255,252,230,${dim})`;
+  ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+}
+
+function drawMoon(x, y, r, phase, dim){
+  const glow = ctx.createRadialGradient(x,y,0,x,y,r*3.5);
+  glow.addColorStop(0, `rgba(200,220,255,${0.25*dim})`);
+  glow.addColorStop(1, 'rgba(200,220,255,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x,y,r*3.5,0,7); ctx.fill();
+  ctx.save(); ctx.translate(x,y);
+  ctx.fillStyle = `rgba(225,230,238,${0.95*dim})`;
+  ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill();
+  ctx.fillStyle = `rgba(170,180,195,${0.5*dim})`;
+  [[-.3,-.2,.18],[.25,.3,.13],[-.15,.4,.1],[.3,-.35,.11],[-.45,.15,.09]].forEach(c=>{
+    ctx.beginPath(); ctx.arc(c[0]*r,c[1]*r,c[2]*r,0,7); ctx.fill();
+  });
+  const k = Math.cos(phase * Math.PI * 2);
+  if (Math.abs(k) > 0.001) {
+    ctx.fillStyle = `rgba(8,10,20,${0.92*dim})`;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, -Math.PI/2, Math.PI/2, true);
+    ctx.ellipse(0, 0, Math.abs(k)*r, r, 0, Math.PI/2, -Math.PI/2, k > 0);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPlanet(x, y, p, dim){
+  const r = p.r * Math.max(0.6, zoom * 0.8);
+  const glow = ctx.createRadialGradient(x,y,0,x,y,r*3);
+  glow.addColorStop(0, `${p.glow}${0.4*dim})`);
+  glow.addColorStop(0.5, `${p.glow}${0.12*dim})`);
+  glow.addColorStop(1, `${p.glow}0)`);
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x,y,r*3,0,7); ctx.fill();
+  if (p.rings){
+    ctx.save(); ctx.translate(x,y); ctx.rotate(-0.35);
+    ctx.strokeStyle = `rgba(210,190,140,${0.7*dim})`;
+    ctx.lineWidth = r*0.35;
+    ctx.beginPath(); ctx.ellipse(0,0,r*2.1,r*0.55,0,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle = `rgba(40,35,25,${0.5*dim})`;
+    ctx.lineWidth = r*0.12;
+    ctx.beginPath(); ctx.ellipse(0,0,r*1.55,r*0.4,0,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+  const bg = ctx.createRadialGradient(x-r*0.3,y-r*0.3,0,x,y,r);
+  bg.addColorStop(0, `rgba(255,255,255,${0.9*dim})`);
+  bg.addColorStop(0.5, p.color);
+  bg.addColorStop(1, `rgba(0,0,0,${0.6*dim})`);
+  ctx.fillStyle = bg; ctx.globalAlpha = dim;
+  ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (p.name === 'Jupiter'){
+    ctx.save(); ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.clip();
+    ctx.fillStyle = `rgba(180,120,60,${0.3*dim})`;
+    ctx.fillRect(x-r,y-r*0.5,r*2,r*0.25);
+    ctx.fillRect(x-r,y+r*0.1,r*2,r*0.2);
+    ctx.fillRect(x-r,y-r*0.15,r*2,r*0.15);
+    ctx.fillStyle = `rgba(200,80,50,${0.5*dim})`;
+    ctx.beginPath(); ctx.ellipse(x+r*0.2,y+r*0.3,r*0.2,r*0.12,0,0,7); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function label(x, y, text, sub, dx = 15, dy = -18){
+  const lx = x + dx;
+  ctx.font = '14px Segoe UI, sans-serif';
+  ctx.textAlign = dx >= 0 ? 'left' : 'right';
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  ctx.fillText(text, lx, y + dy);
+  if (sub){
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.font = '12px Segoe UI';
+    ctx.fillText(sub, lx, y + dy + 14);
+  }
+}
+
+function drawLandscape(img, horizonY, night, skyBottom, alpha){
+  if (!img || alpha <= 0) return;
+  const imgW = img.width, imgH = img.height;
+  const aspect = imgW / imgH;
+  const destH = Math.min(H * 0.28, W / aspect * 1.6);
+  const top = horizonY - destH;
+  const fov = 180 / zoom;
+  let srcX = (viewAz - fov / 2) * imgW / 360;
+  srcX = ((srcX % imgW) + imgW) % imgW;
+  const srcW = fov * imgW / 360;
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, top, W, destH); ctx.clip();
+  ctx.globalAlpha = alpha;
+  ctx.imageSmoothingQuality = 'high';
+
+  if (srcX + srcW <= imgW) {
+    ctx.drawImage(img, srcX, 0, srcW, imgH, 0, top, W, destH);
+  } else {
+    const w1 = imgW - srcX;
+    const dw1 = (w1 / srcW) * W;
+    ctx.drawImage(img, srcX, 0, w1, imgH, 0, top, dw1, destH);
+    ctx.drawImage(img, 0, 0, srcW - w1, imgH, dw1, top, W - dw1, destH);
+  }
+
+  ctx.globalAlpha = 1;
+  const fadeH = destH * 0.35;
+  const fade = ctx.createLinearGradient(0, top, 0, top + fadeH);
+  fade.addColorStop(0, skyBottom);
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, top, W, fadeH);
+
+  if (night > 0){
+    ctx.fillStyle = `rgba(2,4,10,${(night * 0.65).toFixed(3)})`;
+    ctx.fillRect(0, top, W, destH);
+  }
+  ctx.restore();
+}
+
+const pad = n => String(n).padStart(2, '0');
+function syncDateTimeFields(){
+  const dateEl = document.getElementById('date');
+  const timeEl = document.getElementById('time');
+  const dVal = `${simTime.getFullYear()}-${pad(simTime.getMonth()+1)}-${pad(simTime.getDate())}`;
+  if (dateEl.value !== dVal) dateEl.value = dVal;
+  const tVal = `${pad(simTime.getHours())}:${pad(simTime.getMinutes())}`;
+  if (timeEl.value !== tVal) timeEl.value = tVal;
+}
+
+function render(){
+  const jd = julian(simTime);
+  const sun  = equToHor(sunPos(jd).ra,  sunPos(jd).dec,  jd, lat, lon);
+  const moon = equToHor(moonPos(jd).ra, moonPos(jd).dec, jd, lat, lon);
+
+  sun.az  = norm(sun.az  + calibAz);
+  sun.alt = Math.max(-90, Math.min(90, sun.alt + calibAlt));
+  moon.az  = norm(moon.az  + calibAz);
+  moon.alt = Math.max(-90, Math.min(90, moon.alt + calibAlt));
+
+  const night = 1 - Math.min(1, Math.max(0, (sun.alt + 18) / 28));
+  const [c1, c2] = skyColors(sun.alt);
+  const g = ctx.createLinearGradient(0,0,0,H*0.75);
+  g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H*0.75);
+
+  if (night > 0.05){
+    for (const s of stars){
+      const p = project(s.az, s.alt);
+      if (!p) continue;
+      ctx.fillStyle = `rgba(255,255,255,${(s.b * night).toFixed(2)})`;
+      ctx.fillRect(p.x, p.y, s.r, s.r);
+    }
+  }
+
+  const horizonY = H * 0.72;
+  const bg = ctx.createLinearGradient(0,horizonY,0,H);
+  bg.addColorStop(0, night > 0.5 ? '#0a0e14' : '#2a3a2a');
+  bg.addColorStop(1, '#05070a');
+  ctx.fillStyle = bg; ctx.fillRect(0,horizonY,W,H-horizonY);
+
+  const FM_MIN_ALT = 0;
+  const phase = moonPhase(jd);
+  const dm = Math.min(Math.abs(phase - 0.5), 1 - Math.abs(phase - 0.5));
+  const fadeDays   = 0.01;
+  const fmWindow   = fmDays / LUNAR_MONTH;
+  const fadeWindow = fadeDays / LUNAR_MONTH;
+  let fmFactor = 0;
+  if (landscapeFM && moon.alt > FM_MIN_ALT && dm < fmWindow) {
+    const altFade = Math.min(1, moon.alt / 5);
+    fmFactor = Math.min(1, (fmWindow - dm) / fadeWindow) * altFade;
+}
+
+  drawLandscape(landscape,   horizonY, night, c2, 1);
+  drawLandscape(landscapeFM, horizonY, night, c2, fmFactor);
+
+  ctx.strokeStyle = 'rgba(255,255,255,.25)';
+  ctx.beginPath(); ctx.moveTo(0,horizonY); ctx.lineTo(W,horizonY); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'center';
+  for (const [az,name] of [[0,'N'],[90,'O'],[180,'S'],[270,'W']]){
+    const p = project(az, 0);
+    if (p) ctx.fillText(name, p.x, horizonY + 22);
+  }
+
+  let infoLines = [];
+  if (fmFactor > 0.05) infoLines.push(`🌕 Vollmond`);
+
+  const sp = project(sun.az, sun.alt);
+  if (sp) {
+    drawSun(sp.x, sp.y, 14*Math.min(zoom,3), 1);
+    label(sp.x, sp.y, 'Sonne', `Höhe ${sun.alt.toFixed(1)}°  Az ${sun.az.toFixed(0)}°`);
+  } else {
+    if (sun.alt < 0) infoLines.push(`Sonne: ${sun.alt < -18 ? 'weit unter' : sun.alt.toFixed(1)+'°'} unterm Horizont`);
+    else infoLines.push(`Sonne außerhalb des Blickfelds (Az ${sun.az.toFixed(0)}°, Höhe ${sun.alt.toFixed(1)}°)`);
+  }
+
+  const mp = project(moon.az, moon.alt);
+  if (mp) {
+    drawMoon(mp.x, mp.y, 11*Math.min(zoom,3), moonPhase(jd), 1);
+    label(mp.x, mp.y, 'Mond', `Höhe ${moon.alt.toFixed(1)}°  Az ${moon.az.toFixed(0)}°`);
+  } else {
+    if (moon.alt < 0) infoLines.push(`Mond: ${moon.alt.toFixed(1)}° unterm Horizont`);
+    else infoLines.push(`Mond außerhalb des Blickfelds (Az ${moon.az.toFixed(0)}°, Höhe ${moon.alt.toFixed(1)}°)`);
+  }
+
+  const planetVisible = [];
+  for (const p of PLANETS){
+    const raDec = planetRaDec(jd, p);
+    const hor = equToHor(raDec.ra, raDec.dec, jd, lat, lon);
+    hor.az  = norm(hor.az + calibAz);
+    hor.alt += calibAlt;
+
+    const proj = project(hor.az, hor.alt);
+    if (proj && hor.alt > -2){
+      drawPlanet(proj.x, proj.y, p, 1);
+      const sub = `Höhe ${hor.alt.toFixed(1)}°  Az ${hor.az.toFixed(0)}°`;
+      if (p.name === 'Merkur') label(proj.x, proj.y, p.name, sub, -15, -18);
+      else if (p.name === 'Venus') label(proj.x, proj.y, p.name, sub, 15, 18);
+      else label(proj.x, proj.y, p.name, sub);
+      planetVisible.push(p.name);
+    } else if (hor.alt <= -2){
+      infoLines.push(`${p.name}: ${hor.alt.toFixed(1)}° unterm Horizont`);
+    } else {
+      infoLines.push(`${p.name}: außerhalb des Blickfelds (Az ${hor.az.toFixed(0)}°, Höhe ${hor.alt.toFixed(1)}°)`);
+    }
+  }
+
+  document.getElementById('info').innerHTML = infoLines.join('<br>');
+  document.getElementById('planetList').textContent =
+    planetVisible.length ? 'Sichtbare Planeten: ' + planetVisible.join(', ') : '';
+
+  const fov = (180/zoom).toFixed(0);
+  document.getElementById('zoomLevel').textContent = `Zoom ${zoom.toFixed(1)}× · FOV ${fov}°`;
+  syncDateTimeFields();
+}
+
+let last = performance.now();
+function loop(t){
+  const dt = (t - last) / 1000; last = t;
+  if (playing) simTime = new Date(simTime.getTime() + dt * 1000 * speed);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+const playBtn = document.getElementById('playBtn');
+playBtn.onclick = () => { playing = !playing; playBtn.textContent = playing ? '⏸ Pause' : '▶ Weiter'; };
+document.getElementById('nowBtn').onclick = () => simTime = new Date();
+document.getElementById('speed').onchange = e => speed = +e.target.value;
+document.getElementById('lat').onchange = e => lat = +e.target.value;
+document.getElementById('lon').onchange = e => lon = +e.target.value;
+
+document.getElementById('date').onchange = e => {
+  const [y,m,d] = e.target.value.split('-').map(Number);
+  if (!y) return;
+  const t = document.getElementById('time').value || '00:00';
+  const [hh,mm] = t.split(':').map(Number);
+  simTime = new Date(y, m-1, d, hh, mm, 0);
+};
+document.getElementById('time').onchange = e => {
+  if (!e.target.value) return;
+  const [hh,mm] = e.target.value.split(':').map(Number);
+  simTime.setHours(hh, mm, 0, 0);
+};
+
+document.getElementById('geoBtn').onclick = () => {
+  if (!navigator.geolocation) return alert('Geolokalisierung nicht verfügbar.');
+  navigator.geolocation.getCurrentPosition(p => {
+    lat = +p.coords.latitude.toFixed(2); lon = +p.coords.longitude.toFixed(2);
+    document.getElementById('lat').value = lat;
+    document.getElementById('lon').value = lon;
+  });
+};
+
+function makeDefaultLandscape(){
+  const w = 3600, h = 900;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  let seed = 7;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#0d1a14';
+  g.beginPath(); g.moveTo(0, h);
+  let x = 0;
+  while (x < w){
+    g.lineTo(x + 100 + rnd()*400, h*(0.45 + rnd()*0.3));
+    x += 250 + rnd()*550;
+    g.lineTo(Math.min(x, w), h*(0.70 + rnd()*0.12));
+  }
+  g.lineTo(w, h); g.closePath(); g.fill();
+  g.fillStyle = '#060d09';
+  g.beginPath(); g.moveTo(0, h);
+  x = 0;
+  while (x < w){
+    const tw = 22 + rnd()*45;
+    const base = h - 100 - rnd()*140;
+    g.lineTo(x + tw/2, base - 50 - rnd()*110);
+    g.lineTo(x + tw, base - rnd()*40);
+    x += tw * 0.55;
+  }
+  g.lineTo(w, h); g.closePath(); g.fill();
+  g.fillStyle = '#040805';
+  g.fillRect(0, h - 55, w, 55);
+  return c;
+}
+
+const imgBtn   = document.getElementById('imgBtn');
+const imgOff   = document.getElementById('imgOff');
+const imgFile  = document.getElementById('imgFile');
+
+function loadLandscape(url, cb){
+  fetch(url, { cache: 'no-store' })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(blob => new Promise(res => {
+      const img = new Image();
+      img.onload  = () => res(img);
+      img.onerror = () => res(null);
+      img.src = URL.createObjectURL(blob);
+    }))
+    .then(cb)
+    .catch(() => cb(null));
+}
+
+function initLandscape(){
+  loadLandscape('hintergrund.jpg', img => {
+    landscape = img || makeDefaultLandscape();
+    imgOff.style.display = '';
+  });
+  loadLandscape('hintergrund_vollmond.jpg', img => {
+    landscapeFM = img;
+  });
+}
+
+function setNormalImage(file){
+  if (!file) return;
+  const img = new Image();
+  img.onload  = () => { landscape = img; imgOff.style.display = ''; };
+  img.onerror = () => alert('Bild konnte nicht geladen werden.');
+  img.src = URL.createObjectURL(file);
+}
+
+imgBtn.onclick   = () => imgFile.click();
+imgFile.onchange = e => { setNormalImage(e.target.files[0]); imgFile.value = ''; };
+imgOff.onclick   = () => { landscape = null; imgOff.style.display = 'none'; };
+
+initLandscape();
+
+const activePointers = new Map();
+let dragState = null;
+let pinchState = null;
+
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  canvas.classList.add('dragging');
+
+  if (activePointers.size === 1) {
+    dragState = { startX: e.clientX, startAz: viewAz };
+    pinchState = null;
+  } else if (activePointers.size === 2) {
+    dragState = null;
+    const pts = [...activePointers.values()];
+    pinchState = {
+      startDist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+      startZoom: zoom
+    };
+  }
+}, { passive: false });
+
+canvas.addEventListener('pointermove', e => {
+  if (!activePointers.has(e.pointerId)) return;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 2 && pinchState) {
+    const pts = [...activePointers.values()];
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    const ratio = dist / pinchState.startDist;
+    let newZoom = pinchState.startZoom * ratio;
+    newZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newZoom));
+
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const oldFov = 180 / zoom;
+    const cursorAz = viewAz + (midX - W/2) * oldFov / W;
+    zoom = newZoom;
+    const newFov = 180 / zoom;
+    viewAz = norm(cursorAz - (midX - W/2) * newFov / W);
+    return;
+  }
+
+  if (activePointers.size === 1 && dragState) {
+    const dx = e.clientX - dragState.startX;
+    const fov = 180 / zoom;
+    const degPerPx = fov / W;
+    viewAz = norm(dragState.startAz - dx * degPerPx);
+  }
+}, { passive: false });
+
+function endPointer(e){
+  activePointers.delete(e.pointerId);
+  canvas.classList.remove('dragging');
+
+  if (activePointers.size === 0) {
+    dragState = null;
+    pinchState = null;
+  } else if (activePointers.size === 1) {
+    pinchState = null;
+    const remaining = [...activePointers.values()][0];
+    dragState = { startX: remaining.x, startAz: viewAz };
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const oldZoom = zoom;
+  const factor = Math.pow(1.0015, -e.deltaY);
+  let newZoom = oldZoom * factor;
+  newZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newZoom));
+  if (newZoom === oldZoom) return;
+
+  const oldFov = 180 / oldZoom;
+  const cursorAz = viewAz + (e.clientX - W/2) * oldFov / W;
+  zoom = newZoom;
+  const newFov = 180 / zoom;
+  viewAz = norm(cursorAz - (e.clientX - W/2) * newFov / W);
+}, { passive: false });
+
+addEventListener('keydown', e => {
+  if (e.code === 'KeyP') playBtn.click();
+  if (e.code === 'ArrowLeft')  viewAz = norm(viewAz - 3);
+  if (e.code === 'ArrowRight') viewAz = norm(viewAz + 3);
+  if (e.code === 'Equal' || e.code === 'NumpadAdd')
+    zoom = Math.min(ZOOM_MAX, zoom * 1.15);
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract')
+    zoom = Math.max(ZOOM_MIN, zoom / 1.15);
+});
+</script>
+</body>
+</html>
