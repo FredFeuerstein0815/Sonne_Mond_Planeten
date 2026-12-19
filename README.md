@@ -1,5 +1,6 @@
 # Sonne_Mond_Planeten
 Zeigt Sonne, Mond und Planeten in Echtzeit oder schneller. Datum, Zeit, Ort und Hintergrund lässt sich ändern.  
+Helligkeit und Farbe passen sich dem Sonnenstand an (Morgenröte etc.).  
 Legt man eine hintergrund.jpg an, wird dieser automatisch angezeigt (Zeile 699).  
 Befindet sich noch eine hintergrund_vollmond.jpg (Zeile 703) im Ordner fadet der Hintergrund an Vollmond.  
 
