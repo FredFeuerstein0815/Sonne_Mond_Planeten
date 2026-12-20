@@ -83,6 +83,7 @@
     max-width: calc(100vw - 28px);
   }
 
+  /* Zoom-Anzeige */
   #zoomLevel {
     position: absolute; bottom: 90px; right: 14px;
     color: rgba(220,235,255,.6);
@@ -139,6 +140,8 @@
   <span class="lbl">Länge</span><input id="lon" type="number" step="0.1" value="7.80" min="-180" max="180">
 
   <button class="btn" id="geoBtn">📍 Ort</button>
+
+  <!-- Normaler Hintergrund -->
   <button class="btn" id="imgBtn">🖼 eigenes Bild</button>
   <button class="btn" id="imgOff" style="display:none">Bild löschen</button>
   <input type="file" id="imgFile" accept="image/*" hidden>
@@ -180,7 +183,7 @@ let playing = true;
 let speed = 1;
 let viewAz = 180;
 let zoom = 1.0;
-const ZOOM_MIN = 0.25, ZOOM_MAX = 10;
+const ZOOM_MIN = 0.5, ZOOM_MAX = 1.5;
 let lat = 48.00, lon = 7.80;
 let landscape = null;
 let landscapeFM = null;
@@ -604,8 +607,8 @@ function render(){
   document.getElementById('planetList').textContent =
     planetVisible.length ? 'Sichtbare Planeten: ' + planetVisible.join(', ') : '';
 
-  const fov = (180/zoom).toFixed(0);
-  document.getElementById('zoomLevel').textContent = `Zoom ${zoom.toFixed(1)}× · FOV ${fov}°`;
+  const fov = Math.min(360, 180 / zoom).toFixed(0);
+  document.getElementById('zoomLevel').textContent = `Zoom ${zoom.toFixed(1)}× FOV ${fov}°`;
   syncDateTimeFields();
 }
 
