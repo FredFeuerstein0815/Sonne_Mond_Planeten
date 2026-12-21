@@ -83,7 +83,6 @@
     max-width: calc(100vw - 28px);
   }
 
-  /* Zoom-Anzeige */
   #zoomLevel {
     position: absolute; bottom: 90px; right: 14px;
     color: rgba(220,235,255,.6);
@@ -118,43 +117,35 @@
   <span class="hint-desktop">Ziehen = Blickwinkel drehen · Mausrad = Zoom (am Cursor) · P = Pause</span>
   <span class="hint-mobile">Ziehen = Drehen · Zwei Finger = Zoom</span>
 </div>
-
 <div id="info"></div>
 <div id="planetList"></div>
 <div id="zoomLevel"></div>
-
 <div id="ui">
   <button class="btn" id="playBtn">⏸ Pause</button>
   <button class="btn" id="nowBtn">⏱ Jetzt</button>
-
   <span class="lbl"></span><select id="speed">
     <option value="1" selected>Echtzeit</option>
     <option value="60">10 Min./Sek.</option>
     <option value="3600">1 Std./Sek.</option>
     <option value="86400">1 Tag/Sek.</option>
   </select>
-
   <span class="lbl">Datum</span><input id="date" type="date">
   <span class="lbl">Uhrzeit</span><input id="time" type="time" step="60">
   <span class="lbl">Breite</span><input id="lat" type="number" step="0.1" value="48.00" min="-90" max="90">
   <span class="lbl">Länge</span><input id="lon" type="number" step="0.1" value="7.80" min="-180" max="180">
-
   <button class="btn" id="geoBtn">📍 Ort</button>
-
-  <!-- Normaler Hintergrund -->
-  <button class="btn" id="imgBtn">🖼 eigenes Bild</button>
-  <button class="btn" id="imgOff" style="display:none">Bild löschen</button>
+  <button class="btn" id="imgBtn">🖼 Tag</button>
+  <button class="btn" id="imgNachtBtn">🌙 Nacht</button>
+  <button class="btn" id="imgOff" style="display:none">Bilder löschen</button>
   <input type="file" id="imgFile" accept="image/*" hidden>
-
+  <input type="file" id="imgFileNacht" accept="image/*" hidden>
   <button class="btn" id="homeBtn">🏠 Startseite</button>
-
   <span class="lbl">🔧 Az</span>
   <button class="btn" id="calAz-" style="padding:4px 10px">−1°</button>
   <button class="btn" id="calAz+0" style="padding:4px 10px">−0.5</button>
   <span id="calAzVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
   <button class="btn" id="calAz+0.5" style="padding:4px 10px">+0.5</button>
   <button class="btn" id="calAz+" style="padding:4px 10px">+1°</button>
-
   <span class="lbl">Hö</span>
   <button class="btn" id="calAlt-" style="padding:4px 10px">−1°</button>
   <button class="btn" id="calAlt+0" style="padding:4px 10px">−0.5</button>
@@ -163,7 +154,6 @@
   <button class="btn" id="calAlt+" style="padding:4px 10px">+1°</button>
   <button class="btn" id="calReset" style="padding:4px 8px;font-size:12px">Zurücksetzen</button>
 </div>
-
 <script>
 "use strict";
 
@@ -172,10 +162,8 @@ const ctx = canvas.getContext('2d');
 let W, H;
 function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
 addEventListener('resize', resize); resize();
-
 const HOME_URL = 'index.html';
 document.getElementById('homeBtn').onclick = () => { window.location.href = HOME_URL; };
-
 setTimeout(() => { document.getElementById('hint').style.opacity = '0'; }, 6000);
 
 let simTime = new Date();
@@ -185,8 +173,16 @@ let viewAz = 180;
 let zoom = 1.0;
 const ZOOM_MIN = 0.5, ZOOM_MAX = 1.5;
 let lat = 48.00, lon = 7.80;
-let landscape = null;
-let landscapeFM = null;
+
+let landscapeDay = null;
+let landscapeNacht = null;
+let wolfImg = null;
+let weihnachtsbaumImg = null;
+let pferdTagsImg = null;
+let pferdNachtImg = null;
+let sanktMartinTagsImg = null;
+let sanktMartinNachtImg = null;
+
 const fmDays = 3;
 let calibAz  = +(localStorage.getItem('calibAz')  ?? 0);
 let calibAlt = +(localStorage.getItem('calibAlt') ?? 0);
@@ -204,10 +200,10 @@ document.getElementById('calAz-').onclick     = () => adjAz(-1);
 document.getElementById('calAz+0').onclick    = () => adjAz(-0.5);
 document.getElementById('calAz+0.5').onclick  = () => adjAz(0.5);
 document.getElementById('calAz+').onclick     = () => adjAz(1);
-document.getElementById('calAlt-').onclick    = () => adjAlt(-1);
-document.getElementById('calAlt+0').onclick   = () => adjAlt(-0.5);
-document.getElementById('calAlt+0.5').onclick = () => adjAlt(0.5);
-document.getElementById('calAlt+').onclick    = () => adjAlt(1);
+document.getElementById('calAlt-').onclick     = () => adjAlt(-1);
+document.getElementById('calAlt+0').onclick    = () => adjAlt(-0.5);
+document.getElementById('calAlt+0.5').onclick  = () => adjAlt(0.5);
+document.getElementById('calAlt+').onclick     = () => adjAlt(1);
 document.getElementById('calReset').onclick = () => {
   calibAz = 0; calibAlt = 0; updateCalibUI();
 };
@@ -495,6 +491,22 @@ function drawLandscape(img, horizonY, night, skyBottom, alpha){
   ctx.restore();
 }
 
+function drawOverlay(img, size, x, y, alpha){
+  if (!img || alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, x, y, size, size);
+  ctx.restore();
+}
+
+function isChristmasPeriod(d){
+  return d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26;
+}
+
+function isSanktMartin(d){
+  return d.getMonth() === 10 && d.getDate() === 11;
+}
+
 const pad = n => String(n).padStart(2, '0');
 function syncDateTimeFields(){
   const dateEl = document.getElementById('date');
@@ -506,6 +518,7 @@ function syncDateTimeFields(){
 }
 
 function render(){
+  const horizonY = H * 0.72;
   const jd = julian(simTime);
   const sun  = equToHor(sunPos(jd).ra,  sunPos(jd).dec,  jd, lat, lon);
   const moon = equToHor(moonPos(jd).ra, moonPos(jd).dec, jd, lat, lon);
@@ -517,9 +530,10 @@ function render(){
 
   const night = 1 - Math.min(1, Math.max(0, (sun.alt + 18) / 28));
   const [c1, c2] = skyColors(sun.alt);
-  const g = ctx.createLinearGradient(0,0,0,H*0.75);
+
+  const g = ctx.createLinearGradient(0, 0, 0, horizonY);
   g.addColorStop(0, c1); g.addColorStop(1, c2);
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H*0.75);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizonY);
 
   if (night > 0.05){
     for (const s of stars){
@@ -530,26 +544,57 @@ function render(){
     }
   }
 
-  const horizonY = H * 0.72;
-  const bg = ctx.createLinearGradient(0,horizonY,0,H);
-  bg.addColorStop(0, night > 0.5 ? '#0a0e14' : '#2a3a2a');
-  bg.addColorStop(1, '#05070a');
-  ctx.fillStyle = bg; ctx.fillRect(0,horizonY,W,H-horizonY);
+  const dayAlpha   = 1 - Math.min(1, Math.max(0, (night - 0.3) / 0.4));
+  const nachtAlpha = Math.min(1, Math.max(0, (night - 0.3) / 0.4));
 
-  const FM_MIN_ALT = 0;
+  if (landscapeDay && dayAlpha > 0)
+    drawLandscape(landscapeDay, horizonY, night, c2, dayAlpha);
+  if (landscapeNacht && nachtAlpha > 0)
+    drawLandscape(landscapeNacht, horizonY, night, c2, nachtAlpha);
+
+  if (!landscapeDay && !landscapeNacht){
+    const bg = ctx.createLinearGradient(0,horizonY,0,H);
+    bg.addColorStop(0, night > 0.5 ? '#0a0e14' : '#2a3a2a');
+    bg.addColorStop(1, '#05070a');
+    ctx.fillStyle = bg; ctx.fillRect(0,horizonY,W,H-horizonY);
+  }
+
   const phase = moonPhase(jd);
   const dm = Math.min(Math.abs(phase - 0.5), 1 - Math.abs(phase - 0.5));
   const fadeDays   = 0.01;
   const fmWindow   = fmDays / LUNAR_MONTH;
   const fadeWindow = fadeDays / LUNAR_MONTH;
   let fmFactor = 0;
-  if (landscapeFM && moon.alt > FM_MIN_ALT && dm < fmWindow) {
+  if (moon.alt > 0 && dm < fmWindow) {
     const altFade = Math.min(1, moon.alt / 5);
     fmFactor = Math.min(1, (fmWindow - dm) / fadeWindow) * altFade;
-}
+  }
 
-  drawLandscape(landscape,   horizonY, night, c2, 1);
-  drawLandscape(landscapeFM, horizonY, night, c2, fmFactor);
+  const isXmas = isChristmasPeriod(simTime);
+  const isSM   = isSanktMartin(simTime);
+
+  const ovSize = Math.min(110, W * 0.12);
+  const ovY = horizonY - ovSize;
+  const ovX = W * 0.6;
+
+  if (wolfImg && fmFactor > 0.05) {
+    drawOverlay(wolfImg, ovSize, ovX, ovY, fmFactor);
+  } else {
+    // Kein Vollmond – Sankt Martin (11.11.) oder Pferd
+    let overlayImg;
+    if (isSM) {
+      overlayImg = night < 0.5 ? sanktMartinTagsImg : sanktMartinNachtImg;
+      // falls Sankt-Martin-Bild nicht geladen, Pferd zeigen
+      if (!overlayImg) overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
+    } else {
+      overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
+    }
+    if (overlayImg) drawOverlay(overlayImg, ovSize, ovX, ovY, 1);
+  }
+
+  if (weihnachtsbaumImg && isXmas) {
+    drawOverlay(weihnachtsbaumImg, ovSize, 1300, ovY, 1);
+  }
 
   ctx.strokeStyle = 'rgba(255,255,255,.25)';
   ctx.beginPath(); ctx.moveTo(0,horizonY); ctx.lineTo(W,horizonY); ctx.stroke();
@@ -561,24 +606,48 @@ function render(){
   }
 
   let infoLines = [];
-  if (fmFactor > 0.05) infoLines.push(`🌕 Vollmond`);
+  if (isXmas) infoLines.push('🎄 Weihnachten');
+  if (isSM)   infoLines.push('🕯 Sankt Martin');
+  if (fmFactor > 0.05) infoLines.push('🌕 Vollmond');
 
   const sp = project(sun.az, sun.alt);
-  if (sp) {
-    drawSun(sp.x, sp.y, 14*Math.min(zoom,3), 1);
-    label(sp.x, sp.y, 'Sonne', `Höhe ${sun.alt.toFixed(1)}°  Az ${sun.az.toFixed(0)}°`);
+  if (sp && sun.alt > -2) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, horizonY);
+    ctx.clip();
+    drawSun(sp.x, sp.y, 14 * Math.min(zoom, 3), 1);
+    ctx.restore();
+
+    if (sun.alt > 0) {
+      label(sp.x, sp.y, 'Sonne',
+        `Höhe ${sun.alt.toFixed(1)}°  Az ${sun.az.toFixed(0)}°`);
+    }
   } else {
-    if (sun.alt < 0) infoLines.push(`Sonne: ${sun.alt < -18 ? 'weit unter' : sun.alt.toFixed(1)+'°'} unterm Horizont`);
-    else infoLines.push(`Sonne außerhalb des Blickfelds (Az ${sun.az.toFixed(0)}°, Höhe ${sun.alt.toFixed(1)}°)`);
+    if (sun.alt < 0)
+      infoLines.push(`Sonne: ${sun.alt < -18 ? 'weit unter' : sun.alt.toFixed(1) + '°'} unterm Horizont`);
+    else
+      infoLines.push(`Sonne außerhalb des Blickfelds (Az ${sun.az.toFixed(0)}°, Höhe ${sun.alt.toFixed(1)}°)`);
   }
 
   const mp = project(moon.az, moon.alt);
-  if (mp) {
-    drawMoon(mp.x, mp.y, 11*Math.min(zoom,3), moonPhase(jd), 1);
-    label(mp.x, mp.y, 'Mond', `Höhe ${moon.alt.toFixed(1)}°  Az ${moon.az.toFixed(0)}°`);
+  if (mp && moon.alt > -2) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, W, horizonY);
+    ctx.clip();
+    drawMoon(mp.x, mp.y, 11 * Math.min(zoom, 3), moonPhase(jd), 1);
+    ctx.restore();
+
+    if (moon.alt > 0) {
+      label(mp.x, mp.y, 'Mond',
+        `Höhe ${moon.alt.toFixed(1)}°  Az ${moon.az.toFixed(0)}°`);
+    }
   } else {
-    if (moon.alt < 0) infoLines.push(`Mond: ${moon.alt.toFixed(1)}° unterm Horizont`);
-    else infoLines.push(`Mond außerhalb des Blickfelds (Az ${moon.az.toFixed(0)}°, Höhe ${moon.alt.toFixed(1)}°)`);
+    if (moon.alt < 0)
+      infoLines.push(`Mond: ${moon.alt.toFixed(1)}° unterm Horizont`);
+    else
+      infoLines.push(`Mond außerhalb des Blickfelds (Az ${moon.az.toFixed(0)}°, Höhe ${moon.alt.toFixed(1)}°)`);
   }
 
   const planetVisible = [];
@@ -650,77 +719,78 @@ document.getElementById('geoBtn').onclick = () => {
   });
 };
 
-function makeDefaultLandscape(){
-  const w = 3600, h = 900;
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d');
-  let seed = 7;
-  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
-  g.fillStyle = '#0d1a14';
-  g.beginPath(); g.moveTo(0, h);
-  let x = 0;
-  while (x < w){
-    g.lineTo(x + 100 + rnd()*400, h*(0.45 + rnd()*0.3));
-    x += 250 + rnd()*550;
-    g.lineTo(Math.min(x, w), h*(0.70 + rnd()*0.12));
-  }
-  g.lineTo(w, h); g.closePath(); g.fill();
-  g.fillStyle = '#060d09';
-  g.beginPath(); g.moveTo(0, h);
-  x = 0;
-  while (x < w){
-    const tw = 22 + rnd()*45;
-    const base = h - 100 - rnd()*140;
-    g.lineTo(x + tw/2, base - 50 - rnd()*110);
-    g.lineTo(x + tw, base - rnd()*40);
-    x += tw * 0.55;
-  }
-  g.lineTo(w, h); g.closePath(); g.fill();
-  g.fillStyle = '#040805';
-  g.fillRect(0, h - 55, w, 55);
-  return c;
+const imgBtn        = document.getElementById('imgBtn');
+const imgNachtBtn   = document.getElementById('imgNachtBtn');
+const imgOff        = document.getElementById('imgOff');
+const imgFile       = document.getElementById('imgFile');
+const imgFileNacht  = document.getElementById('imgFileNacht');
+
+function loadImageFile(file){
+  return new Promise(res => {
+    if (!file) return res(null);
+    const img = new Image();
+    img.onload  = () => res(img);
+    img.onerror = () => res(null);
+    img.src = URL.createObjectURL(file);
+  });
 }
 
-const imgBtn   = document.getElementById('imgBtn');
-const imgOff   = document.getElementById('imgOff');
-const imgFile  = document.getElementById('imgFile');
-
-function loadLandscape(url, cb){
-  fetch(url, { cache: 'no-store' })
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
-    .then(blob => new Promise(res => {
+async function loadUrl(url){
+  try {
+    const r = await fetch(url, { cache: 'no-store' });
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    return await new Promise(res => {
       const img = new Image();
       img.onload  = () => res(img);
       img.onerror = () => res(null);
       img.src = URL.createObjectURL(blob);
-    }))
-    .then(cb)
-    .catch(() => cb(null));
+    });
+  } catch { return null; }
 }
 
-function initLandscape(){
-  loadLandscape('hintergrund.jpg', img => {
-    landscape = img || makeDefaultLandscape();
-    imgOff.style.display = '';
+function initImages(){
+  loadUrl('hintergrund_tags.jpg').then(img => {
+    landscapeDay = img;
+    if (img) imgOff.style.display = '';
   });
-  loadLandscape('hintergrund_vollmond.jpg', img => {
-    landscapeFM = img;
+
+  loadUrl('hintergrund_nachts.jpg').then(img => {
+    landscapeNacht = img;
+    if (img) imgOff.style.display = '';
   });
+
+  loadUrl('wolf.png').then(img => { wolfImg = img; });
+  loadUrl('weihnachtsbaum.png').then(img => { weihnachtsbaumImg = img; });
+  loadUrl('Pferd_tags.png').then(img  => { pferdTagsImg  = img; });
+  loadUrl('Pferd_nachts.png').then(img => { pferdNachtImg = img; });
+  loadUrl('sankt_martin_tags.jpg').then(img  => { sanktMartinTagsImg  = img; });
+  loadUrl('sankt_martin_nachts.jpg').then(img => { sanktMartinNachtImg = img; });
 }
 
-function setNormalImage(file){
-  if (!file) return;
-  const img = new Image();
-  img.onload  = () => { landscape = img; imgOff.style.display = ''; };
-  img.onerror = () => alert('Bild konnte nicht geladen werden.');
-  img.src = URL.createObjectURL(file);
-}
+imgBtn.onclick = () => imgFile.click();
+imgFile.onchange = async e => {
+  const img = await loadImageFile(e.target.files[0]);
+  if (img) { landscapeDay = img; imgOff.style.display = ''; }
+  else alert('Bild konnte nicht geladen werden.');
+  imgFile.value = '';
+};
 
-imgBtn.onclick   = () => imgFile.click();
-imgFile.onchange = e => { setNormalImage(e.target.files[0]); imgFile.value = ''; };
-imgOff.onclick   = () => { landscape = null; imgOff.style.display = 'none'; };
+imgNachtBtn.onclick = () => imgFileNacht.click();
+imgFileNacht.onchange = async e => {
+  const img = await loadImageFile(e.target.files[0]);
+  if (img) { landscapeNacht = img; imgOff.style.display = ''; }
+  else alert('Bild konnte nicht geladen werden.');
+  imgFileNacht.value = '';
+};
 
-initLandscape();
+imgOff.onclick = () => {
+  landscapeDay = null;
+  landscapeNacht = null;
+  imgOff.style.display = 'none';
+};
+
+initImages();
 
 const activePointers = new Map();
 let dragState = null;
