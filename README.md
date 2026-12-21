@@ -1,5 +1,6 @@
 # Sonne_Mond_Planeten
-Zeigt Sonne, Mond und Planeten in Echtzeit oder schneller. Datum, Zeit, Ort und Hintergrund lässt sich ändern.  
+Zeigt Sonne, Mond und Planeten in Echtzeit oder schneller.  
+Datum, Zeit, Ort und Hintergrund lässt sich ändern.  
 Helligkeit und Farbe passen sich dem Sonnenstand an (Morgenröte etc.).  
 Die Bilder müssen im gleichen Ordner vorhanden sein:  
 
