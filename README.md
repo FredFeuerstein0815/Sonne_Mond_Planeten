@@ -1,8 +1,16 @@
 # Sonne_Mond_Planeten
 Zeigt Sonne, Mond und Planeten in Echtzeit oder schneller. Datum, Zeit, Ort und Hintergrund lässt sich ändern.  
 Helligkeit und Farbe passen sich dem Sonnenstand an (Morgenröte etc.).  
-Legt man ein Bild "hintergrund.jpg" im Ordner an, wird dieser automatisch angezeigt (Zeile 702).  
-Befindet sich noch ein Bild "hintergrund_vollmond.jpg" (Zeile 706) im Ordner fadet der Hintergrund an Vollmond.  
+Die Bilder müssen im gleichen Ordner vorhanden sein:  
+
+hintergrund_tags.jpg für den Tag  
+hintergrund_nachts.jpg für die Nacht  
+wolf.png für Vollmond  
+weihnachtsbaum.png für Weihnachten  
+Pferd_tags.png für den Tag  
+Pferd_nachts.png für die Nacht  
+sankt_martin_tags.jpg für den Martinstag  
+sankt_martin_nachts.jpg für den St.Martinsumzug im dunkeln  
 
 ![Sonne Mond Planeten](https://github.com/FredFeuerstein0815/Sonne_Mond_Planeten/blob/main/sonne_mond_planeten.png)
 
