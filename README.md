@@ -1,13 +1,16 @@
 # Sonne_Mond_Planeten
 Zeigt Sonne, Mond und Planeten in Echtzeit oder schneller.  
 Datum, Zeit, Ort und Hintergrund lässt sich ändern.  
+An Vollmond verwandelt sich das Pferd in einen Wolf, an Weihnachten wird ein Weihnachtsbaum eingeblendet.  
+Das Pferd wird am Martinstag zu Sankt Martin, nachts trägt noch er eine Laterne.  
+Am Ostersonntag und Ostermontag wird das Pferd zum Osterhasen und drei Ostereier werden angezeigt.  
 Helligkeit und Farbe passen sich dem Sonnenstand an (Morgenröte etc.).  
 Die Bilder (im Code ab Zeile 871) müssen im gleichen Ordner vorhanden sein:  
 
 hintergrund_tags.jpg für den Tag  
 hintergrund_nachts.jpg für die Nacht  
 
-Transparente Overlays:  
+Transparente Overlays für Vollmond und Feiertage:  
 
 wolf.png für Vollmond  
 weihnachtsbaum.png für Weihnachten  
