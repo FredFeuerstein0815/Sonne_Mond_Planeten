@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+	<!DOCTYPE html>
 <html lang="de">
 <head>
 <meta charset="UTF-8">
@@ -109,7 +109,7 @@
   #hint .hint-mobile { display: none; }
 
   #info {
-    position: absolute; top: 10px; left: 10px;
+    position: absolute; top: 30px; left: 10px;
     color: rgba(220,235,255,.85);
     font-size: 13px;
     pointer-events: none; max-width: 60vw;
@@ -144,7 +144,7 @@
     .lbl  { font-size: 11px; }
     select, input { font-size: 13px; padding: 6px 8px; }
     #speed { width: 105px; }
-    #info       { font-size: 12px; top: 10px; max-width: 55vw; }
+    #info       { font-size: 12px; top: 30px; max-width: 55vw; }
     #planetList { font-size: 10px; left: 10px; max-width: 200px; }
     #zoomLevel  { bottom: 80px; font-size: 11px; }
     #linksmitte   { top: 130px; left: 8px; gap: 6px; }
@@ -261,6 +261,7 @@ let osterhaseImg = null;
 let ei1Img = null;
 let ei2Img = null;
 let ei3Img = null;
+let partyImg = null;
 
 const fmDays = 3;
 let calibAz  = +(localStorage.getItem('calibAz')  ?? 0);
@@ -571,11 +572,34 @@ function drawLandscape(img, horizonY, night, skyBottom, alpha){
   ctx.restore();
 }
 
+<!--
 function drawOverlay(img, size, x, y, alpha){
   if (!img || alpha <= 0) return;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.drawImage(img, x, y, size, size);
+  ctx.restore();
+}
+-->
+
+function drawOverlay(img, size, x, y, alpha){
+  if (!img || alpha <= 0) return;
+
+  const aspect = img.width / img.height;
+  let dw, dh;
+  if (aspect >= 1) {
+    dw = size;
+    dh = size / aspect;
+  } else {
+    dh = size;
+    dw = size * aspect;
+  }
+
+  const drawY = y + size - dh;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, x, drawY, dw, dh);
   ctx.restore();
 }
 
@@ -617,10 +641,231 @@ const pad = n => String(n).padStart(2, '0');
 function syncDateTimeFields(){
   const dateEl = document.getElementById('date');
   const timeEl = document.getElementById('time');
+
   const dVal = `${simTime.getFullYear()}-${pad(simTime.getMonth()+1)}-${pad(simTime.getDate())}`;
-  if (dateEl.value !== dVal) dateEl.value = dVal;
   const tVal = `${pad(simTime.getHours())}:${pad(simTime.getMinutes())}`;
-  if (timeEl.value !== tVal) timeEl.value = tVal;
+
+  if (document.activeElement !== dateEl && dateEl.value !== dVal) {
+    dateEl.value = dVal;
+  }
+  if (document.activeElement !== timeEl && timeEl.value !== tVal) {
+    timeEl.value = tVal;
+  }
+}
+
+ // Feuerwerk
+const FW_COLORS = [
+  [255, 80, 90],   [255, 60, 120], [255, 140, 60],  [255, 210, 80],
+  [255, 255, 160], [120, 220, 255],[140, 255, 170], [200, 140, 255],
+  [255, 255, 255], [255, 170, 200]
+];
+
+let fwRockets = [];   // {x,y,vx,vy,tx,ty,color,trail:[]}
+let fwSparks   = [];   // {x,y,vx,vy,life,maxLife,color,size,flicker}
+let fwFlash    = [];   // {x,y,r,life,maxLife,color}
+let fwTimer    = 0;    // bis zur nächsten Rakete
+let fwAmbient  = 0;    // aktuelle Helligkeit (0..1), sanft ein-/ausblenden
+
+function isSilvester(d){
+  const h = d.getHours();
+  // ab 31.12. 23 Uhr, bis 1.1. 1 Uhr
+  if (d.getMonth() === 11 && d.getDate() === 31 && h >= 23) return true;
+  if (d.getMonth() === 0  && d.getDate() === 1  && h <  1) return true;
+  return false;
+}
+
+function silvesterIntensity(d){
+  const h = d.getHours(), m = d.getMinutes();
+  let t; // Minuten seit 23:00  (0 … 120)
+  if (d.getMonth() === 11 && d.getDate() === 31)
+    t = h * 60 + m - 23 * 60;
+  else
+    t = 60 + h * 60 + m;
+
+  if (t < 60) {
+    const ramp = t / 60;
+    return 0.12 + 0.88 * ramp * ramp;
+  } else {
+    // Viel Feuerwerk nach Mitternacht, danach weniger
+    const dt2 = t - 60;
+    return Math.max(0.28, Math.exp(-dt2 / 30));
+  }
+}
+
+function spawnRocket(horizonY, night){
+  // Ziel im sichtbaren Bereich des Himmels, Richtung Mitte bevorzugt
+  const targetAz = viewAz + (Math.random() - 0.5) * 120;
+  const targetAlt = 25 + Math.random() * 50;
+  const tp = project(targetAz, targetAlt);
+  if (!tp) return;
+  const sx = W * (0.15 + Math.random() * 0.7);
+  const sy = horizonY - 5;
+  const color = FW_COLORS[(Math.random() * FW_COLORS.length) | 0];
+  const t = 1.1 + Math.random() * 0.9;            // Flugzeit in Sekunden
+  fwRockets.push({
+    x: sx, y: sy,
+    vx: (tp.x - sx) / t,
+    vy: (tp.y - sy) / t - 90 * t * 0.5,
+    tx: tp.x, ty: tp.y,
+    color,
+    trail: []
+  });
+}
+
+function explode(x, y, color){
+  const style = Math.random();
+  const n = 90 + ((Math.random() * 70) | 0);
+  if (style < 0.5){
+    // Kugel
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2;
+      const v = (60 + Math.random() * 260) * (0.6 + Math.random() * 0.4);
+      fwSparks.push({
+        x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v,
+        life: 1.4 + Math.random()*0.8, maxLife: 2,
+        color: Math.random() < 0.25 ? [255,255,255] : color,
+        size: 1.5 + Math.random() * 1.5,
+        flicker: Math.random() < 0.3
+      });
+    }
+  } else if (style < 0.75){
+    // Ring
+    const base = Math.random() * Math.PI * 2;
+    const tilt = 0.35 + Math.random() * 0.65;
+    for (let i = 0; i < n; i++){
+      const a = base + (i / n) * Math.PI * 2;
+      const v = 200 + Math.random() * 30;
+      fwSparks.push({
+        x, y,
+        vx: Math.cos(a)*v, vy: Math.sin(a)*v*tilt,
+        life: 1.5 + Math.random()*0.5, maxLife: 2,
+        color: color, size: 1.6 + Math.random() * 1.2,
+        flicker: false
+      });
+    }
+  } else {
+    // glühender Regen
+    for (let i = 0; i < n; i++){
+      const a = Math.random() * Math.PI * 2;
+      const v = 40 + Math.random() * 140;
+      fwSparks.push({
+        x, y, vx: Math.cos(a)*v, vy: Math.sin(a)*v - 40,
+        life: 2 + Math.random()*1.2, maxLife: 3,
+        color: Math.random() < 0.5 ? [255,220,120] : color,
+        size: 1.4 + Math.random() * 1.8,
+        flicker: true
+      });
+    }
+  }
+  // Blitzen beim Platzen
+  fwFlash.push({ x, y, r: 60 + Math.random()*40, life: 0.25, maxLife: 0.25, color });
+}
+
+function updateFireworks(dt, night, horizonY){
+  const active = isSilvester(simTime) && night > 0.25;
+  const intensity = active ? silvesterIntensity(simTime) : 0;
+
+  // Helligkeit ein/ausblenden
+  const targetAmbient = active ? night * (0.35 + 0.65 * intensity) : 0;
+  fwAmbient += (targetAmbient - fwAmbient) * Math.min(1, dt * 2);
+  if (fwAmbient < 0.01 && fwRockets.length === 0 && fwSparks.length === 0 && fwFlash.length === 0){
+    fwRockets.length = 0; fwSparks.length = 0; fwFlash.length = 0;
+    fwAmbient = 0;
+    return;
+  }
+
+  if (active && fwAmbient > 0.1){
+    fwTimer -= dt;
+    if (fwTimer <= 0){
+      const baseInterval = (0.55 + Math.random() * 0.9) / intensity;
+      fwTimer = Math.min(baseInterval, 20);
+      spawnRocket(horizonY, night, intensity);
+      if (intensity > 0.7 && Math.random() < 0.3) spawnRocket(horizonY, night, intensity);
+    }
+  }
+
+  const G = 160; // Schwerkraft px/s²
+
+  // Raketen
+  for (let i = fwRockets.length - 1; i >= 0; i--){
+    const r = fwRockets[i];
+    r.vy += G * dt;
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    r.trail.push({ x: r.x, y: r.y });
+    if (r.trail.length > 10) r.trail.shift();
+    // Platzen: Ziel erreicht, runterfallen
+    if ((r.vy > 0 && r.y >= r.ty) || Math.hypot(r.x - r.tx, r.y - r.ty) < 12){
+      explode(r.x, r.y, r.color);
+      fwRockets.splice(i, 1);
+    }
+  }
+
+  // Glühpartikel
+  for (let i = fwSparks.length - 1; i >= 0; i--){
+    const s = fwSparks[i];
+    s.life -= dt;
+    if (s.life <= 0){ fwSparks.splice(i, 1); continue; }
+    s.vy += G * 0.45 * dt;         // geringere Fallgeschwindigkeit der Partikel durch Luftwiderstand
+    const drag = Math.max(0, 1 - 0.9 * dt);
+    s.vx *= drag; s.vy *= drag;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.y > horizonY + 30) s.life = Math.min(s.life, 0.1);
+  }
+
+  // Aufblitzen
+  for (let i = fwFlash.length - 1; i >= 0; i--){
+    fwFlash[i].life -= dt;
+    if (fwFlash[i].life <= 0) fwFlash.splice(i, 1);
+  }
+}
+
+function drawFireworks(horizonY){
+  if (fwAmbient < 0.01) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, horizonY + 40); // nur überm Himmel
+  ctx.clip();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // Raketen-Spur
+  for (const r of fwRockets){
+    if (r.trail.length > 1){
+      for (let i = 1; i < r.trail.length; i++){
+        const a = (i / r.trail.length) * 0.5 * fwAmbient;
+        ctx.strokeStyle = `rgba(${r.color[0]},${r.color[1]},${r.color[2]},${a.toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(r.trail[i-1].x, r.trail[i-1].y);
+        ctx.lineTo(r.trail[i].x, r.trail[i].y);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = `rgba(255,255,240,${(0.95 * fwAmbient).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(r.x, r.y, 2.2, 0, 7); ctx.fill();
+  }
+
+  // Blitzen beim Platzen
+  for (const f of fwFlash){
+    const t = f.life / f.maxLife;
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * (1.4 - t * 0.4));
+    g.addColorStop(0, `rgba(${f.color[0]},${f.color[1]},${f.color[2]},${(0.5 * t * fwAmbient).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 1.4, 0, 7); ctx.fill();
+  }
+
+  // Glühpartikel
+  for (const s of fwSparks){
+    let a = Math.min(1, s.life / (s.maxLife * 0.4));
+    if (s.flicker && Math.random() < 0.35) a *= 0.3;
+    const al = a * fwAmbient;
+    if (al <= 0.01) continue;
+    ctx.fillStyle = `rgba(${s.color[0]},${s.color[1]},${s.color[2]},${al.toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, 7); ctx.fill();
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
 }
 
 function render(){
@@ -641,12 +886,21 @@ function render(){
   g.addColorStop(0, c1); g.addColorStop(1, c2);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizonY);
 
-  if (night > 0.05){
+  const silvester = isSilvester(simTime);
+
+  if (silvester){
+    updateFireworks(frameDt, night, horizonY);
+    drawFireworks(horizonY);
+  } else if (night > 0.05){
     for (const s of stars){
       const p = project(s.az, s.alt);
       if (!p) continue;
       ctx.fillStyle = `rgba(255,255,255,${(s.b * night).toFixed(2)})`;
       ctx.fillRect(p.x, p.y, s.r, s.r);
+    }
+    if (fwAmbient > 0){
+      fwAmbient = 0;
+      fwRockets.length = 0; fwSparks.length = 0; fwFlash.length = 0;
     }
   }
 
@@ -683,20 +937,22 @@ function render(){
   const ovY = horizonY - ovSize;
   const ovX = W * 0.6;
 
-  if (wolfImg && fmFactor > 0.05) {
-    drawOverlay(wolfImg, ovSize, ovX, ovY, fmFactor);
-  } else {
-    let overlayImg;
-    if (isSM) {
-      overlayImg = night < 0.5 ? sanktMartinTagsImg : sanktMartinNachtImg;
-      if (!overlayImg) overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
-    } else if (isOster) {
-      overlayImg = osterhaseImg || (night < 0.5 ? pferdTagsImg : pferdNachtImg);
-    } else {
-      overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
-    }
-    if (overlayImg) drawOverlay(overlayImg, ovSize, ovX, ovY, 1);
-  }
+   if (wolfImg && fmFactor > 0.05) {
+     drawOverlay(wolfImg, ovSize, ovX, ovY, fmFactor);
+   } else {
+     let overlayImg;
+     if (silvester && night >= 0.5) {
+       overlayImg = partyImg || pferdNachtImg;
+     } else if (isSM) {
+       overlayImg = night < 0.5 ? sanktMartinTagsImg : sanktMartinNachtImg;
+       if (!overlayImg) overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
+     } else if (isOster) {
+       overlayImg = osterhaseImg || (night < 0.5 ? pferdTagsImg : pferdNachtImg);
+     } else {
+       overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
+     }
+     if (overlayImg) drawOverlay(overlayImg, ovSize, ovX, ovY, 1);
+   }
 
   if (isOster) {
     const eiSize = ovSize * 0.55;
@@ -709,9 +965,18 @@ function render(){
     if (ei3Img) drawOverlay(ei3Img, eiSize, W * 0.78, eiY3, 1);
   }
 
-  if (weihnachtsbaumImg && isXmas) {
-    drawOverlay(weihnachtsbaumImg, ovSize, W * 0.69, ovY, 1);
-  }
+if (weihnachtsbaumImg && isXmas) {
+    const treeH = ovSize * 1.6;
+    const aspect = weihnachtsbaumImg.width / weihnachtsbaumImg.height;
+    const treeW = treeH * aspect;
+    const treeX = W * 0.69 - treeW / 2;
+    const treeY = horizonY - treeH;
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(weihnachtsbaumImg, treeX, treeY, treeW, treeH);
+    ctx.restore();
+}
 
   ctx.strokeStyle = 'rgba(255,255,255,.25)';
   ctx.beginPath(); ctx.moveTo(0,horizonY); ctx.lineTo(W,horizonY); ctx.stroke();
@@ -726,6 +991,7 @@ function render(){
   if (isXmas)  infoLines.push('🎄 Weihnachten');
   if (isSM)    infoLines.push('🕯 Sankt Martin');
   if (isOster) infoLines.push('🐰 Ostern');
+  if (silvester) infoLines.push('🎆 Neujahr');
   if (fmFactor > 0.05) infoLines.push('🌕 Vollmond');
 
   const sp = project(sun.az, sun.alt);
@@ -800,8 +1066,10 @@ function render(){
 }
 
 let last = performance.now();
+let frameDt = 0.016;
 function loop(t){
   const dt = (t - last) / 1000; last = t;
+  frameDt = Math.min(dt, 0.1);
   if (playing) simTime = new Date(simTime.getTime() + dt * 1000 * speed);
   render();
   requestAnimationFrame(loop);
@@ -880,14 +1148,15 @@ function initImages(){
 
   loadUrl('wolf.png').then(img => { wolfImg = img; });
   loadUrl('weihnachtsbaum.png').then(img => { weihnachtsbaumImg = img; });
-  loadUrl('pferd_tags.png').then(img  => { pferdTagsImg  = img; });
-  loadUrl('pferd_nachts.png').then(img => { pferdNachtImg = img; });
+  loadUrl('Pferd_tags.png').then(img  => { pferdTagsImg  = img; });
+  loadUrl('Pferd_nachts.png').then(img => { pferdNachtImg = img; });
   loadUrl('sankt_martin_tags.png').then(img  => { sanktMartinTagsImg  = img; });
   loadUrl('sankt_martin_nachts.png').then(img => { sanktMartinNachtImg = img; });
   loadUrl('osterhase.png').then(img => { osterhaseImg = img; });
   loadUrl('ei_01.png').then(img => { ei1Img = img; });
   loadUrl('ei_02.png').then(img => { ei2Img = img; });
   loadUrl('ei_03.png').then(img => { ei3Img = img; });
+  loadUrl('party.png').then(img => { partyImg = img; });
 }
 
 imgBtn.onclick = () => imgFile.click();
