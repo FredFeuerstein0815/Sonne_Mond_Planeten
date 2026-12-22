@@ -15,7 +15,7 @@
   #sky.dragging { cursor: grabbing; }
 
   #linksmitte {
-    position: absolute; top: 160px; left: 2px;
+    position: absolute; top: 180px; left: 2px;
     display: flex; flex-wrap: wrap; gap: 8px;
     justify-content: flex-end; align-items: center;
     max-width: calc(100vw - 24px);
@@ -23,7 +23,7 @@
   }
 
   #unterlinksmitte {
-    position: absolute; top: 200px; left: 2px;
+    position: absolute; top: 220px; left: 2px;
     display: flex; flex-wrap: wrap; gap: 8px;
     justify-content: flex-end; align-items: center;
     max-width: calc(100vw - 24px);
@@ -100,7 +100,7 @@
   .lbl            { font-size: 12px; opacity: .75; }
 
   #hint {
-    position: absolute; top: 25px; left: 14px;
+    position: absolute; top: 10px; left: 400px;
     color: rgba(220,235,255,.55);
     font-size: 12px; text-align: left;
     pointer-events: none; line-height: 1.6;
@@ -109,7 +109,7 @@
   #hint .hint-mobile { display: none; }
 
   #info {
-    position: absolute; top: 44px; left: 14px;
+    position: absolute; top: 10px; left: 10px;
     color: rgba(220,235,255,.85);
     font-size: 13px;
     pointer-events: none; max-width: 60vw;
@@ -134,7 +134,7 @@
   @media (pointer: coarse) {
     #hint {
       font-size: 11px;
-      top: 10px; right: 5px;
+      top: 10px; right: 50px;
       max-width: calc(55vw - 20px);
     }
     #hint .hint-desktop { display: none; }
@@ -144,12 +144,12 @@
     .lbl  { font-size: 11px; }
     select, input { font-size: 13px; padding: 6px 8px; }
     #speed { width: 105px; }
-    #info       { font-size: 12px; top: 30px; max-width: 55vw; }
+    #info       { font-size: 12px; top: 10px; max-width: 55vw; }
     #planetList { font-size: 10px; left: 10px; max-width: 200px; }
     #zoomLevel  { bottom: 80px; font-size: 11px; }
-    #linksmitte   { top: 180px; left: 8px; gap: 6px; }
+    #linksmitte   { top: 130px; left: 8px; gap: 6px; }
     #linksmitte .btn { padding: 6px 10px; font-size: 12px; }
-    #unterlinksmitte   { top: 200px; left: 8px; gap: 6px; }
+    #unterlinksmitte   { top: 150px; left: 8px; gap: 6px; }
     #linksmitte .btn { padding: 6px 10px; font-size: 12px; }
     #topRight   { top: 8px; right: 8px; gap: 6px; }
     #topRight .btn { padding: 6px 10px; font-size: 12px; }
@@ -250,6 +250,7 @@ let lat = 48.00, lon = 7.80;
 
 let landscapeDay = null;
 let landscapeNacht = null;
+
 let wolfImg = null;
 let weihnachtsbaumImg = null;
 let pferdTagsImg = null;
@@ -744,7 +745,7 @@ function render(){
     if (sun.alt < 0)
       infoLines.push(`Sonne: ${sun.alt < -18 ? 'weit unter' : sun.alt.toFixed(1) + '°'} unterm Horizont`);
     else
-      infoLines.push(`Sonne außerhalb des Blickfelds (Az ${sun.az.toFixed(0)}°, Höhe ${sun.alt.toFixed(1)}°)`);
+      infoLines.push(`Sonne Az ${sun.az.toFixed(0)}°, Höhe ${sun.alt.toFixed(1)}°`);
   }
 
   const mp = project(moon.az, moon.alt);
@@ -764,7 +765,7 @@ function render(){
     if (moon.alt < 0)
       infoLines.push(`Mond: ${moon.alt.toFixed(1)}° unterm Horizont`);
     else
-      infoLines.push(`Mond außerhalb des Blickfelds (Az ${moon.az.toFixed(0)}°, Höhe ${moon.alt.toFixed(1)}°)`);
+      infoLines.push(`Mond Az ${moon.az.toFixed(0)}°, Höhe ${moon.alt.toFixed(1)}°`);
   }
 
   const planetVisible = [];
