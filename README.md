@@ -15,15 +15,15 @@ Transparente Overlays für Vollmond und Feiertage:
 
 wolf.png                // für Vollmond (64 x 64 px)  
 weihnachtsbaum.png      // für Weihnachten 128 x 240 px  
-pferd_tags.png          // für den Tag (64 x 64 px)  
-pferd_nachts.png        // für die Nacht (64 x 64 px)  
+Pferd_tags.png          // für den Tag (64 x 64 px)  
+Pferd_nachts.png        // für die Nacht (64 x 64 px)  
 sankt_martin_tags.png   // für den Martinstag (64 x 64 px)  
 sankt_martin_nachts.png // für den St.Martinsumzug im dunkeln (64 x 64 px)  
 osterhase.png           // für Ostern (64 x 64 px)  
 ei_01.png               // für Ostern (64 x 64 px)  
 ei_02.png               // für Ostern (64 x 64 px)  
 ei_03.png               // für Ostern (64 x 64 px)  
-
+party.png               // für Silvester (64 x 64 px)  
 ![Sonne Mond Planeten](https://github.com/FredFeuerstein0815/Sonne_Mond_Planeten/blob/main/sonne_mond_planeten.png)
 
 ![Vollmond](https://github.com/FredFeuerstein0815/Sonne_Mond_Planeten/blob/main/vollmond.png)
