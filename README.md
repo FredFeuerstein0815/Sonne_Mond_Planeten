@@ -6,12 +6,15 @@ Die Bilder (im Code ab Zeile 871) müssen im gleichen Ordner vorhanden sein:
 
 hintergrund_tags.jpg für den Tag  
 hintergrund_nachts.jpg für die Nacht  
+
+Transparente Overlays:  
+
 wolf.png für Vollmond  
 weihnachtsbaum.png für Weihnachten  
 pferd_tags.png für den Tag  
 pferd_nachts.png für die Nacht  
-sankt_martin_tags.jpg für den Martinstag  
-sankt_martin_nachts.jpg für den St.Martinsumzug im dunkeln  
+sankt_martin_tags.png für den Martinstag  
+sankt_martin_nachts.png für den St.Martinsumzug im dunkeln  
 osterhase.png für Ostern  
 ei_01.png  
 ei_02.png  
