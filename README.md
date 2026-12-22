@@ -2,14 +2,14 @@
 Zeigt Sonne, Mond und Planeten in Echtzeit oder schneller.  
 Datum, Zeit, Ort und Hintergrund lässt sich ändern.  
 Helligkeit und Farbe passen sich dem Sonnenstand an (Morgenröte etc.).  
-Die Bilder (im Code ab Zeile 870) müssen im gleichen Ordner vorhanden sein:  
+Die Bilder (im Code ab Zeile 871) müssen im gleichen Ordner vorhanden sein:  
 
 hintergrund_tags.jpg für den Tag  
 hintergrund_nachts.jpg für die Nacht  
 wolf.png für Vollmond  
 weihnachtsbaum.png für Weihnachten  
-Pferd_tags.png für den Tag  
-Pferd_nachts.png für die Nacht  
+pferd_tags.png für den Tag  
+pferd_nachts.png für die Nacht  
 sankt_martin_tags.jpg für den Martinstag  
 sankt_martin_nachts.jpg für den St.Martinsumzug im dunkeln  
 osterhase.png für Ostern  
