@@ -5,6 +5,7 @@ Datum, Zeit, Ort und Hintergrund lässt sich einstellen.
 An Vollmond verwandelt sich das Pferd in einen Wolf, an Weihnachten wird ein Weihnachtsbaum eingeblendet.  
 Das Pferd wird am Martinstag zu Sankt Martin, nachts trägt noch er eine Laterne.  
 Am Ostersonntag und Ostermontag wird das Pferd zum Osterhasen und drei Ostereier werden angezeigt.  
+Um 23 Uhr wird an Silvester das Pferd gegen party.png getauscht und Feuerwerk beginnt langsam.  
 Weitere Feiertage, Geburtstage etc. lassen sich nach belieben hinzufügen.  
 Die Bilder (im Code ab Zeile 871) müssen im gleichen Ordner vorhanden sein:  
 
