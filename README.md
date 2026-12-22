@@ -8,21 +8,21 @@ Am Ostersonntag und Ostermontag wird das Pferd zum Osterhasen und drei Ostereier
 Weitere Feiertage, Geburtstage etc. lassen sich nach belieben hinzufügen.  
 Die Bilder (im Code ab Zeile 871) müssen im gleichen Ordner vorhanden sein:  
 
-hintergrund_tags.jpg für den Tag  
-hintergrund_nachts.jpg für die Nacht  
+hintergrund_tags.jpg // Panoramabild für den Tag (ich empfehle nicht größer als 1500 x 300 px wegen der Ladezeit)  
+hintergrund_nachts.jpg // Panoramabild für die Nacht (ich empfehle nicht größer als 1500 x 300 px wegen der Ladezeit)  
 
 Transparente Overlays für Vollmond und Feiertage:  
 
-wolf.png für Vollmond  
-weihnachtsbaum.png für Weihnachten  
-pferd_tags.png für den Tag  
-pferd_nachts.png für die Nacht  
-sankt_martin_tags.png für den Martinstag  
-sankt_martin_nachts.png für den St.Martinsumzug im dunkeln  
-osterhase.png für Ostern  
-ei_01.png  
-ei_02.png  
-ei_03.png  
+wolf.png                // für Vollmond (64 x 64 px)  
+weihnachtsbaum.png      // für Weihnachten 128 x 240 px  
+pferd_tags.png          // für den Tag (64 x 64 px)  
+pferd_nachts.png        // für die Nacht (64 x 64 px)  
+sankt_martin_tags.png   // für den Martinstag (64 x 64 px)  
+sankt_martin_nachts.png // für den St.Martinsumzug im dunkeln (64 x 64 px)  
+osterhase.png           // für Ostern (64 x 64 px)  
+ei_01.png               // für Ostern (64 x 64 px)  
+ei_02.png               // für Ostern (64 x 64 px)  
+ei_03.png               // für Ostern (64 x 64 px)  
 
 ![Sonne Mond Planeten](https://github.com/FredFeuerstein0815/Sonne_Mond_Planeten/blob/main/sonne_mond_planeten.png)
 
