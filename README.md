@@ -7,7 +7,7 @@ Das Pferd wird am Martinstag zu Sankt Martin, nachts trägt noch er eine Laterne
 Am Ostersonntag und Ostermontag wird das Pferd zum Osterhasen und drei Ostereier werden angezeigt.  
 Um 23 Uhr wird an Silvester das Pferd gegen party.png getauscht und Feuerwerk beginnt langsam.  
 Weitere Feiertage, Geburtstage etc. lassen sich nach belieben hinzufügen.  
-Die Bilder (im Code ab Zeile 871) müssen im gleichen Ordner vorhanden sein:  
+Die Bilder (im Code ab Zeile 1139) müssen im gleichen Ordner vorhanden sein:  
 
 hintergrund_tags.jpg // Panoramabild für den Tag (ich empfehle nicht größer als 1500 x 300 px wegen der Ladezeit)  
 hintergrund_nachts.jpg // Panoramabild für die Nacht (ich empfehle nicht größer als 1500 x 300 px wegen der Ladezeit)  
