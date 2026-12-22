@@ -14,6 +14,46 @@
   }
   #sky.dragging { cursor: grabbing; }
 
+  #linksmitte {
+    position: absolute; top: 160px; left: 2px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: flex-end; align-items: center;
+    max-width: calc(100vw - 24px);
+    z-index: 10;
+  }
+
+  #unterlinksmitte {
+    position: absolute; top: 200px; left: 2px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: flex-end; align-items: center;
+    max-width: calc(100vw - 24px);
+    z-index: 10;
+  }
+
+  #topRight {
+    position: absolute; top: 12px; right: 12px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: flex-end; align-items: center;
+    max-width: calc(100vw - 24px);
+    z-index: 10;
+  }
+
+  #rechts {
+    position: absolute; top: 60px; right: 12px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: flex-end; align-items: center;
+    max-width: calc(100vw - 24px);
+    z-index: 10;
+  }
+
+  #unterrechts {
+    position: absolute; top: 110px; right: 12px;
+    display: flex; flex-wrap: wrap; gap: 8px;
+    justify-content: flex-end; align-items: center;
+    max-width: calc(100vw - 24px);
+    z-index: 10;
+  }
+
   #ui{
     position:absolute; left:0; right:0; bottom:0;
     display:flex; flex-wrap:wrap; gap:10px;
@@ -94,7 +134,7 @@
   @media (pointer: coarse) {
     #hint {
       font-size: 11px;
-      top: 25px; right: 10px;
+      top: 10px; right: 5px;
       max-width: calc(55vw - 20px);
     }
     #hint .hint-desktop { display: none; }
@@ -104,14 +144,59 @@
     .lbl  { font-size: 11px; }
     select, input { font-size: 13px; padding: 6px 8px; }
     #speed { width: 105px; }
-    #info       { font-size: 12px; top: 38px; max-width: 55vw; }
+    #info       { font-size: 12px; top: 30px; max-width: 55vw; }
     #planetList { font-size: 10px; left: 10px; max-width: 200px; }
     #zoomLevel  { bottom: 80px; font-size: 11px; }
+    #linksmitte   { top: 180px; left: 8px; gap: 6px; }
+    #linksmitte .btn { padding: 6px 10px; font-size: 12px; }
+    #unterlinksmitte   { top: 200px; left: 8px; gap: 6px; }
+    #linksmitte .btn { padding: 6px 10px; font-size: 12px; }
+    #topRight   { top: 8px; right: 8px; gap: 6px; }
+    #topRight .btn { padding: 6px 10px; font-size: 12px; }
+    #rechts { top: 40px; right: 8px; gap: 6px; }
+    #rechts .btn { padding: 6px 10px; font-size: 12px; }
+    #unterrechts { top: 70px; right: 8px; gap: 6px; }
+    #unterrechts .btn { padding: 6px 10px; font-size: 12px; }
   }
 </style>
 </head>
 <body>
 <canvas id="sky"></canvas>
+<div id="linksmitte">
+  <span class="lbl">Az</span>
+  <button class="btn" id="calAz-" style="padding:4px 10px">−1°</button>
+  <button class="btn" id="calAz+0" style="padding:4px 10px">−0.5</button>
+  <span id="calAzVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
+  <button class="btn" id="calAz+0.5" style="padding:4px 10px">+0.5</button>
+  <button class="btn" id="calAz+" style="padding:4px 10px">+1°</button>
+</div>
+
+<div id="unterlinksmitte">
+  <span class="lbl">Hö</span>
+  <button class="btn" id="calAlt-" style="padding:4px 10px">−1°</button>
+  <button class="btn" id="calAlt+0" style="padding:4px 10px">−0.5</button>
+  <span id="calAltVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
+  <button class="btn" id="calAlt+0.5" style="padding:4px 10px">+0.5</button>
+  <button class="btn" id="calAlt+" style="padding:4px 10px">+1°</button>
+  <button class="btn" id="calReset" style="padding:4px 8px;font-size:12px">Zurücksetzen</button>
+</div>
+
+
+<div id="topRight">
+  <button class="btn" id="imgBtn">🖼 Tag</button>
+  <button class="btn" id="imgNachtBtn">🌙 Nacht</button>
+</div>
+
+<div id="rechts">
+  <button class="btn" id="imgOff" style="display:none">Bilder löschen</button>
+</div>
+
+<div id="unterrechts">
+  <button class="btn" id="homeBtn">🏠 Startseite</button>
+</div>
+
+<input type="file" id="imgFile" accept="image/*" hidden>
+<input type="file" id="imgFileNacht" accept="image/*" hidden>
 
 <div id="hint">
   <span class="hint-desktop">Ziehen = Blickwinkel drehen · Mausrad = Zoom (am Cursor) · P = Pause</span>
@@ -134,25 +219,6 @@
   <span class="lbl">Breite</span><input id="lat" type="number" step="0.1" value="48.00" min="-90" max="90">
   <span class="lbl">Länge</span><input id="lon" type="number" step="0.1" value="7.80" min="-180" max="180">
   <button class="btn" id="geoBtn">📍 Ort</button>
-  <button class="btn" id="imgBtn">🖼 Tag</button>
-  <button class="btn" id="imgNachtBtn">🌙 Nacht</button>
-  <button class="btn" id="imgOff" style="display:none">Bilder löschen</button>
-  <input type="file" id="imgFile" accept="image/*" hidden>
-  <input type="file" id="imgFileNacht" accept="image/*" hidden>
-  <button class="btn" id="homeBtn">🏠 Startseite</button>
-  <span class="lbl">🔧 Az</span>
-  <button class="btn" id="calAz-" style="padding:4px 10px">−1°</button>
-  <button class="btn" id="calAz+0" style="padding:4px 10px">−0.5</button>
-  <span id="calAzVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
-  <button class="btn" id="calAz+0.5" style="padding:4px 10px">+0.5</button>
-  <button class="btn" id="calAz+" style="padding:4px 10px">+1°</button>
-  <span class="lbl">Hö</span>
-  <button class="btn" id="calAlt-" style="padding:4px 10px">−1°</button>
-  <button class="btn" id="calAlt+0" style="padding:4px 10px">−0.5</button>
-  <span id="calAltVal" style="min-width:38px;text-align:center;font-size:13px">0</span>
-  <button class="btn" id="calAlt+0.5" style="padding:4px 10px">+0.5</button>
-  <button class="btn" id="calAlt+" style="padding:4px 10px">+1°</button>
-  <button class="btn" id="calReset" style="padding:4px 8px;font-size:12px">Zurücksetzen</button>
 </div>
 <script>
 "use strict";
@@ -160,7 +226,15 @@
 const canvas = document.getElementById('sky');
 const ctx = canvas.getContext('2d');
 let W, H;
-function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+function resize(){
+  const dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 addEventListener('resize', resize); resize();
 const HOME_URL = 'index.html';
 document.getElementById('homeBtn').onclick = () => { window.location.href = HOME_URL; };
@@ -182,6 +256,10 @@ let pferdTagsImg = null;
 let pferdNachtImg = null;
 let sanktMartinTagsImg = null;
 let sanktMartinNachtImg = null;
+let osterhaseImg = null;
+let ei1Img = null;
+let ei2Img = null;
+let ei3Img = null;
 
 const fmDays = 3;
 let calibAz  = +(localStorage.getItem('calibAz')  ?? 0);
@@ -439,15 +517,16 @@ function drawPlanet(x, y, p, dim){
 }
 
 function label(x, y, text, sub, dx = 15, dy = -18){
-  const lx = x + dx;
+  const lx = Math.round(x + dx);
+  const ly = Math.round(y + dy);
   ctx.font = '14px Segoe UI, sans-serif';
   ctx.textAlign = dx >= 0 ? 'left' : 'right';
   ctx.fillStyle = 'rgba(255,255,255,.9)';
-  ctx.fillText(text, lx, y + dy);
+  ctx.fillText(text, lx, ly);
   if (sub){
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.font = '12px Segoe UI';
-    ctx.fillText(sub, lx, y + dy + 14);
+    ctx.fillText(sub, lx, ly + 14);
   }
 }
 
@@ -507,6 +586,32 @@ function isSanktMartin(d){
   return d.getMonth() === 10 && d.getDate() === 11;
 }
 
+function easterSunday(year){
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19*a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2*e + 2*i - h - k) % 7;
+  const m = Math.floor((a + 11*h + 22*l) / 451);
+  const month = Math.floor((h + l - 7*m + 114) / 31);
+  const day = ((h + l - 7*m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function isEasterPeriod(d){
+  const easter = easterSunday(d.getFullYear());
+  const fri    = new Date(easter.getTime() - 2 * 86400000);
+  const mon    = new Date(easter.getTime() + 1 * 86400000);
+  const dayKey = (dt) => `${dt.getFullYear()}-${dt.getMonth()}-${dt.getDate()}`;
+  return dayKey(d) === dayKey(fri) || dayKey(d) === dayKey(easter) || dayKey(d) === dayKey(mon);
+}
+
 const pad = n => String(n).padStart(2, '0');
 function syncDateTimeFields(){
   const dateEl = document.getElementById('date');
@@ -552,12 +657,11 @@ function render(){
   if (landscapeNacht && nachtAlpha > 0)
     drawLandscape(landscapeNacht, horizonY, night, c2, nachtAlpha);
 
-  if (!landscapeDay && !landscapeNacht){
-    const bg = ctx.createLinearGradient(0,horizonY,0,H);
-    bg.addColorStop(0, night > 0.5 ? '#0a0e14' : '#2a3a2a');
-    bg.addColorStop(1, '#05070a');
-    ctx.fillStyle = bg; ctx.fillRect(0,horizonY,W,H-horizonY);
-  }
+  const bgBelow = ctx.createLinearGradient(0, horizonY, 0, H);
+  bgBelow.addColorStop(0, night > 0.5 ? '#0a0e14' : '#2a3a2a');
+  bgBelow.addColorStop(1, '#05070a');
+  ctx.fillStyle = bgBelow;
+  ctx.fillRect(0, horizonY, W, H - horizonY);
 
   const phase = moonPhase(jd);
   const dm = Math.min(Math.abs(phase - 0.5), 1 - Math.abs(phase - 0.5));
@@ -572,6 +676,7 @@ function render(){
 
   const isXmas = isChristmasPeriod(simTime);
   const isSM   = isSanktMartin(simTime);
+  const isOster = isEasterPeriod(simTime);
 
   const ovSize = Math.min(110, W * 0.12);
   const ovY = horizonY - ovSize;
@@ -580,20 +685,31 @@ function render(){
   if (wolfImg && fmFactor > 0.05) {
     drawOverlay(wolfImg, ovSize, ovX, ovY, fmFactor);
   } else {
-    // Kein Vollmond – Sankt Martin (11.11.) oder Pferd
     let overlayImg;
     if (isSM) {
       overlayImg = night < 0.5 ? sanktMartinTagsImg : sanktMartinNachtImg;
-      // falls Sankt-Martin-Bild nicht geladen, Pferd zeigen
       if (!overlayImg) overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
+    } else if (isOster) {
+      overlayImg = osterhaseImg || (night < 0.5 ? pferdTagsImg : pferdNachtImg);
     } else {
       overlayImg = night < 0.5 ? pferdTagsImg : pferdNachtImg;
     }
     if (overlayImg) drawOverlay(overlayImg, ovSize, ovX, ovY, 1);
   }
 
+  if (isOster) {
+    const eiSize = ovSize * 0.55;
+    const eiY1 = horizonY - eiSize * 0.85;
+    const eiY2 = horizonY - eiSize * 1.0;
+    const eiY3 = horizonY - eiSize * 0.8;
+
+    if (ei1Img) drawOverlay(ei1Img, eiSize, W * 0.42, eiY1, 1);
+    if (ei2Img) drawOverlay(ei2Img, eiSize, W * 0.53, eiY2, 1);
+    if (ei3Img) drawOverlay(ei3Img, eiSize, W * 0.78, eiY3, 1);
+  }
+
   if (weihnachtsbaumImg && isXmas) {
-    drawOverlay(weihnachtsbaumImg, ovSize, 1300, ovY, 1);
+    drawOverlay(weihnachtsbaumImg, ovSize, W * 0.8, ovY, 1);
   }
 
   ctx.strokeStyle = 'rgba(255,255,255,.25)';
@@ -602,12 +718,13 @@ function render(){
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'center';
   for (const [az,name] of [[0,'N'],[90,'O'],[180,'S'],[270,'W']]){
     const p = project(az, 0);
-    if (p) ctx.fillText(name, p.x, horizonY + 22);
+    if (p) ctx.fillText(name, Math.round(p.x), Math.round(horizonY) + 22);
   }
 
   let infoLines = [];
-  if (isXmas) infoLines.push('🎄 Weihnachten');
-  if (isSM)   infoLines.push('🕯 Sankt Martin');
+  if (isXmas)  infoLines.push('🎄 Weihnachten');
+  if (isSM)    infoLines.push('🕯 Sankt Martin');
+  if (isOster) infoLines.push('🐰 Ostern');
   if (fmFactor > 0.05) infoLines.push('🌕 Vollmond');
 
   const sp = project(sun.az, sun.alt);
@@ -668,7 +785,7 @@ function render(){
     } else if (hor.alt <= -2){
       infoLines.push(`${p.name}: ${hor.alt.toFixed(1)}° unterm Horizont`);
     } else {
-      infoLines.push(`${p.name}: außerhalb des Blickfelds (Az ${hor.az.toFixed(0)}°, Höhe ${hor.alt.toFixed(1)}°)`);
+      infoLines.push(`${p.name}: Az ${hor.az.toFixed(0)}°, Höhe ${hor.alt.toFixed(1)}°`);
     }
   }
 
@@ -766,6 +883,10 @@ function initImages(){
   loadUrl('Pferd_nachts.png').then(img => { pferdNachtImg = img; });
   loadUrl('sankt_martin_tags.jpg').then(img  => { sanktMartinTagsImg  = img; });
   loadUrl('sankt_martin_nachts.jpg').then(img => { sanktMartinNachtImg = img; });
+  loadUrl('osterhase.png').then(img => { osterhaseImg = img; });
+  loadUrl('ei_01.png').then(img => { ei1Img = img; });
+  loadUrl('ei_02.png').then(img => { ei2Img = img; });
+  loadUrl('ei_03.png').then(img => { ei3Img = img; });
 }
 
 imgBtn.onclick = () => imgFile.click();
